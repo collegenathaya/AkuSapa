@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AkuSapa - Platform Belajar BISINDO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:ital,wght=0,700;0,850;0,900;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --pink: #F47C8E;
+  --pink-light: #FFAEBC;
+  --pink-dark: #DE5D70;
+  --yellow: #FBE7A1;
+  --yellow-dark: #E8C94A;
+  --yellow-light: #FFFBEA;
+  --peach: #F3C599;
+  --peach-dark: #D9915F;
+  --blue: #5570B0;
+  --blue-dark: #3B5287;
+  --blue-light: #B9E5F3;
+  --bg: #FFFEEA;
+  --white: #ffffff;
+  --green: #68BB74;
+  --red: #E57373;
+  --text: #2B2F3A;
+  --text-muted: #6C757D;
+  --border-light: rgba(85, 112, 176, 0.12);
+  
+  /* Precision Radius */
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 24px;
+  
+  /* Modern High-Fidelity Soft Shadows */
+  --shadow-sm: 0 4px 12px rgba(85, 112, 176, 0.05);
+  --shadow-md: 0 12px 32px rgba(85, 112, 176, 0.08);
+  --shadow-lg: 0 20px 48px rgba(85, 112, 176, 0.12);
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+button {
+  font-family: 'Nunito', sans-serif;
+  cursor: pointer;
+  border: none;
+  background: none;
+  outline: none;
+}
+
+/* Micro-Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blobTransform {
+  0%, 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+}
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(2deg); }
+}
+@keyframes pulseTarget {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.04); }
+}
+@keyframes shakeError {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+
+.fu { animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.d1 { animation-delay: 0.08s; }
+.d2 { animation-delay: 0.16s; }
+.d3 { animation-delay: 0.24s; }
+.d4 { animation-delay: 0.32s; }
+.d5 { animation-delay: 0.40s; }
+.shake { animation: shakeError 0.4s ease-in-out; }
+
+/* ======== STICKY NAVIGATION ======== */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 4rem;
+  background: rgba(255, 254, 234, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-light);
+  box-shadow: 0 4px 20px rgba(85, 112, 176, 0.03);
+}
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: var(--blue);
+}
+.logo span { color: var(--pink); }
+.logo sub {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--peach-dark);
+  vertical-align: super;
+  margin-left: 4px;
+  background: rgba(217,145,95,0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.nav-tabs {
+  display: flex;
+  gap: 0.5rem;
+  background: rgba(85, 112, 176, 0.05);
+  padding: 0.3rem;
+  border-radius: 50px;
+}
+.nav-tab {
+  padding: 0.5rem 1.4rem;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--blue);
+  transition: all 0.25s ease;
+}
+.nav-tab:hover {
+  color: var(--blue-dark);
+  background: rgba(255,255,255,0.6);
+}
+.nav-tab.on {
+  background: var(--pink);
+  color: var(--white);
+  box-shadow: 0 4px 12px rgba(244, 124, 142, 0.25);
+}
+.nav-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--blue-light);
+  border: 2px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ======== PAGE SETUP ======== */
+.page { display: none; min-height: calc(100vh - 65px); }
+.page.on { display: block; }
+
+/* ======== PAGE 1: HERO & LANDING ======== */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 80% 20%, #FFFBEA 0%, var(--yellow) 100%);
+  padding: 6rem 4rem;
+}
+.hero-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 4rem;
+}
+.blob-wrap { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.bblob { position: absolute; animation: blobTransform 10s ease-in-out infinite; filter: blur(40px); }
+.bblob-1 { width: 350px; height: 350px; background: var(--pink-light); opacity: 0.45; top: -100px; left: -80px; }
+.bblob-2 { width: 300px; height: 300px; background: var(--blue-light); opacity: 0.5; top: 10%; right: -50px; animation-delay: 3s; }
+.bblob-3 { width: 250px; height: 250px; background: var(--peach); opacity: 0.4; bottom: -50px; left: 30%; animation-delay: 5s; }
+
+.hero-logo { font-family: 'Playfair Display', serif; font-size: 4.2rem; font-weight: 900; color: var(--blue-dark); line-height: 1.15; margin-bottom: 1rem; }
+.hero-logo span { color: var(--pink); }
+.hero-tagline { font-size: 1.15rem; color: var(--peach-dark); font-weight: 800; margin-bottom: 2rem; letter-spacing: 0.5px; text-transform: uppercase; }
+.hero-actions { display: flex; gap: 1rem; }
+.btn-hero {
+  background: var(--pink);
+  color: var(--white);
+  border-radius: 50px;
+  padding: 1rem 2.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 8px 24px rgba(244, 124, 142, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.btn-hero:hover {
+  background: var(--pink-dark);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(244, 124, 142, 0.45);
+}
+.btn-hero-secondary {
+  background: var(--white);
+  color: var(--blue);
+  border: 2px solid var(--blue-light);
+  border-radius: 50px;
+  padding: 1rem 2rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  transition: all 0.3s ease;
+}
+.btn-hero-secondary:hover { background: rgba(85, 112, 176, 0.05); border-color: var(--blue); }
+
+.hero-illustration { position: relative; display: flex; justify-content: center; align-items: center; animation: gentleFloat 6s ease-in-out infinite; }
+.illustration-card {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(255,255,255,0.8);
+  backdrop-filter: blur(16px);
+  padding: 2.5rem;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.illustration-main-icon { font-size: 5.5rem; margin-bottom: 1rem; display: block; }
+
+.about-strip {
+  background: var(--white);
+  padding: 4rem;
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 3rem;
+  align-items: center;
+  max-width: 1100px;
+  margin: -3rem auto 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  position: relative;
+  z-index: 10;
+  border: 1px solid var(--border-light);
+}
+.about-logo { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 900; color: var(--blue-dark); }
+.about-logo span { color: var(--pink); }
+.about-desc { font-size: 1.05rem; color: #4A505E; line-height: 1.8; }
+
+.section { padding: 6rem 4rem; max-width: 1200px; margin: 0 auto; }
+.s-header { text-align: center; margin-bottom: 4rem; }
+.s-title { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 900; color: var(--blue-dark); }
+.s-sub { font-size: 1.05rem; color: var(--text-muted); font-weight: 600; }
+
+.why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+.why-card {
+  background: var(--white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r);
+  padding: 2rem 1.5rem;
+  transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+  box-shadow: var(--shadow-sm);
+}
+.why-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); border-color: rgba(244, 124, 142, 0.3); }
+.why-card-icon-box {
+  width: 60px; height: 60px; border-radius: var(--r-sm); background: rgba(85, 112, 176, 0.08);
+  color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1.5rem;
+}
+.why-card:hover .why-card-icon-box { background: var(--pink); color: var(--white); }
+.why-card-title { font-size: 1.1rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 0.6rem; }
+.why-card-desc { font-size: 0.9rem; color: #5A6275; line-height: 1.6; }
+
+.what-section { background: linear-gradient(135deg, var(--yellow-light) 0%, #FAEFCC 100%); padding: 5rem 4rem; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); }
+.what-inner { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 4rem; align-items: center; }
+.what-circle-decor { width: 220px; height: 220px; background: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 6.5rem; box-shadow: var(--shadow-md); animation: gentleFloat 5s ease-in-out infinite alternate; }
+.what-badge { display: inline-block; background: var(--blue); color: var(--white); border-radius: 50px; padding: 0.35rem 1.2rem; font-size: 0.8rem; font-weight: 800; margin-bottom: 1rem; }
+.what-text-side h3 { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 900; color: var(--blue-dark); margin-bottom: 1rem; }
+.what-text-side p { font-size: 1.05rem; color: #4C5363; line-height: 1.75; margin-bottom: 1.8rem; }
+
+.approach-list { display: flex; flex-direction: column; gap: 1.2rem; max-width: 800px; margin: 0 auto; }
+.approach-item { background: var(--white); border: 1px solid var(--border-light); border-left: 5px solid var(--pink); border-radius: var(--r-sm); padding: 1.5rem 2rem; display: flex; align-items: flex-start; gap: 1.5rem; box-shadow: var(--shadow-sm); }
+.approach-num { background: var(--pink); color: var(--white); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+.approach-item:nth-child(2) { border-left-color: var(--blue); }
+.approach-item:nth-child(2) .approach-num { background: var(--blue); }
+.approach-item:nth-child(3) { border-left-color: var(--peach-dark); }
+.approach-item:nth-child(3) .approach-num { background: var(--peach-dark); }
+.approach-body strong { font-size: 1.1rem; color: var(--blue-dark); display: block; margin-bottom: 0.3rem; }
+.approach-body span { font-size: 0.95rem; color: #5A6275; }
+
+footer { background: var(--blue-dark); color: var(--white); text-align: center; padding: 3rem 2rem; border-top: 4px solid var(--peach); }
+footer .f-logo { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 900; margin-bottom: 0.8rem; }
+footer .f-logo span { color: var(--pink-light); }
+
+/* ======== PAGE 2: LEARN WORKSPACE ======== */
+.island-hero { background: linear-gradient(180deg, #CBEFFA 0%, #E2F6E7 60%, var(--peach) 100%); padding: 4rem 2rem 2.5rem; text-align: center; }
+.island-hero h2 { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 900; color: var(--blue-dark); margin-bottom: 1.5rem; }
+.level-row { display: flex; justify-content: center; align-items: center; gap: 0.8rem; max-width: 700px; margin: 0 auto; background: rgba(255, 255, 255, 0.4); padding: 1rem 2rem; border-radius: 100px; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.5); }
+.lvl-dot { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--white); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.1rem; color: var(--white); background: var(--blue); cursor: pointer; }
+.lvl-dot.active { background: var(--pink); transform: scale(1.15); box-shadow: 0 6px 16px rgba(244,124,142,0.4); }
+.lvl-dot.locked { background: #B0B5C1; border-color: #E2E5ED; cursor: not-allowed; }
+.lvl-connector { flex-grow: 1; max-width: 60px; height: 4px; background: rgba(85, 112, 176, 0.2); }
+
+.pulau-section { background: var(--white); padding: 2.5rem 4rem; max-width: 1000px; margin: 2rem auto; border-radius: var(--r); box-shadow: var(--shadow-md); border: 1px solid var(--border-light); }
+.pulau-title { font-size: 1.25rem; font-weight: 900; color: var(--blue-dark); margin-bottom: 1rem; }
+.pulau-tabs { display: flex; gap: 0.6rem; margin-bottom: 1.5rem; }
+.pulau-tab { padding: 0.55rem 1.5rem; border-radius: 50px; border: 2px solid rgba(85,112,176,0.15); background: var(--white); font-weight: 800; color: var(--blue); }
+.pulau-tab.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.pulau-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.pulau-info-card { background: rgba(251, 231, 161, 0.25); border: 1px solid rgba(232, 201, 74, 0.2); border-radius: var(--r-sm); padding: 1rem; font-size: 0.9rem; }
+.pulau-info-card strong { color: var(--blue-dark); display: block; margin-bottom: 0.3rem; }
+
+.ar-mode-bar { background: var(--blue); margin: 2rem auto; max-width: 1100px; border-radius: var(--r); padding: 1.2rem 2rem; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-md); color: white; }
+.btn-ar-mode { background: var(--white); color: var(--blue-dark); border-radius: 50px; padding: 0.6rem 1.5rem; font-weight: 800; }
+
+.alpha-workspace { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 2rem; padding: 2rem 4rem; max-width: 1100px; margin: 0 auto; }
+.video-box { background: var(--white); border: 1px solid var(--border-light); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow-md); display: flex; flex-direction: column; }
+.vbox-head { background: rgba(85, 112, 176, 0.06); padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-light); }
+.vbox-head-title { font-weight: 800; color: var(--blue-dark); }
+.vbox-badge { background: var(--pink); color: var(--white); border-radius: 12px; padding: 0.2rem 1rem; font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 900; }
+.vbox-body { background: linear-gradient(135deg, #FFFDF0 0%, #EDF8FC 100%); flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem; text-align: center; }
+.vbox-hand { font-size: 6rem; animation: gentleFloat 4s ease-in-out infinite alternate; }
+.vbox-alpha-name { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 900; color: var(--blue-dark); }
+.vbox-foot { background: rgba(251, 231, 161, 0.2); padding: 1rem 1.5rem; border-top: 1px solid rgba(232, 201, 74, 0.15); font-size: 0.9rem; }
+
+.alpha-panel { background: var(--white); border: 1px solid var(--border-light); border-radius: var(--r); padding: 1.5rem; box-shadow: var(--shadow-md); }
+.alpha-panel-title { font-weight: 800; color: var(--blue-dark); margin-bottom: 1.2rem; text-align: center; }
+.a-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; }
+.a-btn { padding: 0.8rem 0; border-radius: var(--r-sm); border: 1.5px solid rgba(85,112,176,0.15); background: var(--yellow-light); font-weight: 800; font-size: 1.15rem; color: var(--blue-dark); text-align: center; }
+.a-btn.on { background: var(--pink); border-color: var(--pink); color: var(--white); transform: scale(1.05); box-shadow: 0 4px 10px rgba(244,124,142,0.25); }
+
+.btn-pk { background: var(--pink); color: var(--white); border-radius: 50px; padding: 1rem 2.5rem; font-weight: 800; box-shadow: 0 6px 18px rgba(244,124,142,0.3); }
+.btn-bl { background: transparent; color: var(--blue); border: 2.5px solid var(--blue); border-radius: 50px; padding: 0.9rem 2.2rem; font-weight: 800; }
+
+/* ======== PAGE 3: REAL-TIME MEDIAPIPE AR CAMERA VIEWPORT ======== */
+.ar-page { padding: 3rem 4rem; max-width: 850px; margin: 0 auto; }
+.ar-breadcrumb { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem; font-weight: 700; }
+.ar-breadcrumb span { color: var(--pink); }
+.ar-profile-bar { background: var(--white); border: 1px solid var(--border-light); border-radius: var(--r); padding: 1.2rem 2rem; display: flex; align-items: center; margin-bottom: 2rem; box-shadow: var(--shadow-sm); }
+.pname { font-weight: 800; color: var(--blue-dark); }
+.pbadge { background: var(--yellow); border: 1px solid var(--yellow-dark); border-radius: 50px; padding: 0.3rem 1.2rem; font-size: 0.8rem; font-weight: 800; margin-left: auto; }
+
+.cam-status { background: #F1F3F7; border: 1px solid #D2D7E2; border-radius: var(--r-sm); padding: 0.8rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; font-size: 0.9rem; color: #4F5564; font-weight: 700; margin-bottom: 1.5rem; transition: all 0.3s; }
+.s-dot { width: 10px; height: 10px; border-radius: 50%; background: #A0A5B1; }
+.s-dot.on { background: var(--green); animation: pulseTarget 1s ease-in-out infinite alternate; }
+
+/* AR VIEWPORT DUAL-LAYER WINDOW CONTAINER */
+.ar-viewport {
+  background: #151A26;
+  border-radius: var(--r-lg);
+  min-height: 480px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid var(--blue-dark);
+  box-shadow: var(--shadow-lg);
+  margin-bottom: 2rem;
+}
+.ar-idle-msg { text-align: center; color: #838E9E; z-index: 10; }
+.ar-idle-msg .big-emoji { font-size: 4rem; display: block; margin-bottom: 0.8rem; color: var(--blue-light); }
+
+/* Hidden Video Node Element & Mirror Canvas Layer Overlay */
+#webcam_video {
+  transform: scaleX(-1);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  display: none;
+}
+#ai_render_canvas {
+  transform: scaleX(-1);
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  z-index: 5;
+  display: none;
+}
+
+/* Four Corner Floating Targets Crosshair Matrix decoration */
+.ar-aim-overlay {
+  position: absolute;
+  inset: 25px;
+  border: 2px dashed rgba(185, 229, 243, 0.15);
+  pointer-events: none;
+  z-index: 8;
+  display: none;
+}
+.ar-aim-overlay::before { content: ''; position: absolute; width: 24px; height: 24px; border-top: 4px solid var(--blue-light); border-left: 4px solid var(--blue-light); top: 0; left: 0; }
+.ar-aim-overlay::after { content: ''; position: absolute; width: 24px; height: 24px; border-bottom: 4px solid var(--blue-light); border-right: 4px solid var(--blue-light); bottom: 0; right: 0; }
+
+.btn-cam { width: 100%; padding: 1.1rem; border-radius: 50px; font-size: 1.05rem; font-weight: 800; box-shadow: var(--shadow-md); transition: all 0.2s; color: white; }
+.btn-cam.off { background: var(--blue); }
+.btn-cam.on { background: var(--red); }
+
+.guide-list { margin-top: 2rem; background: var(--white); border: 1px solid var(--border-light); border-radius: var(--r); padding: 2rem; box-shadow: var(--shadow-sm); }
+.guide-list h4 { font-size: 1.1rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 1rem; }
+.guide-item { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 0.8rem; font-size: 0.95rem; color: #4A505E; }
+.guide-num { background: var(--blue-light); color: var(--blue-dark); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 900; flex-shrink: 0; }
+
+/* ======== PAGE 4: GAMIFIED EVALUASI DESIGN ======== */
+.quiz-page { padding: 3rem 2rem; max-width: 800px; margin: 0 auto; }
+.gamified-top-hud {
+  background: linear-gradient(135deg, var(--blue-dark) 0%, #202F54 100%);
+  color: var(--white);
+  border-radius: var(--r);
+  padding: 1.2rem 2rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-md);
+}
+.hud-item { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; }
+.hud-xp { color: var(--yellow); }
+.hud-heart { color: #FF5A79; font-size: 1.2rem; }
+
+.q-prog-wrap { margin-bottom: 1.5rem; }
+.q-prog-label { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 800; }
+.q-prog-track { height: 12px; background: rgba(85,112,176,0.1); border-radius: 50px; overflow: hidden; }
+.q-prog-fill { height: 100%; background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%); border-radius: 50px; transition: width 0.4s ease; }
+
+.gamified-card {
+  background: var(--white);
+  border: 2px solid var(--border-light);
+  border-radius: var(--r-lg);
+  padding: 2.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+.gamified-card::before {
+  content: 'QUEST';
+  position: absolute;
+  top: -10px; right: -10px;
+  font-size: 4rem; font-weight: 900;
+  color: rgba(85, 112, 176, 0.03);
+  letter-spacing: 2px;
+}
+.q-badge-quest {
+  display: inline-block;
+  background: rgba(85, 112, 176, 0.1);
+  color: var(--blue-dark);
+  padding: 0.3rem 1rem;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+}
+.q-text { font-family: 'Playfair Display', serif; font-size: 1.65rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 0.5rem; line-height: 1.4; }
+
+.opts-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.5rem; }
+.gamified-opt-btn {
+  padding: 1.1rem 1.5rem;
+  border-radius: var(--r);
+  border: 2.5px solid rgba(85,112,176,0.15);
+  background: var(--white);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.gamified-opt-btn:hover:not(:disabled) {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  background: var(--yellow-light);
+}
+.opt-index {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(85,112,176,0.08);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.85rem; color: var(--blue-dark);
+}
+.gamified-opt-btn.correct { border-color: var(--green); background: #EAF7EC; color: #1E4624; font-weight: 800; }
+.gamified-opt-btn.correct .opt-index { background: var(--green); color: white; }
+.gamified-opt-btn.wrong { border-color: var(--red); background: #FDF2F2; color: #611A1A; }
+.gamified-opt-btn.wrong .opt-index { background: var(--red); color: white; }
+.gamified-opt-btn.neutral { opacity: 0.4; cursor: not-allowed; }
+
+.fb-toast {
+  padding: 1.2rem;
+  border-radius: var(--r);
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-md);
+  animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fb-toast.ok { background: #EAF7EC; color: #1E4624; border-left: 6px solid var(--green); }
+.fb-toast.err { background: #FDF2F2; color: #611A1A; border-left: 6px solid var(--red); }
+
+.q-nav { display: flex; justify-content: flex-end; }
+.btn-next-quest {
+  background: linear-gradient(135deg, var(--pink) 0%, var(--pink-dark) 100%);
+  color: var(--white);
+  border-radius: 50px;
+  padding: 1rem 2.8rem;
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 6px 20px rgba(244,124,142,0.35);
+  transition: transform 0.2s;
+}
+.btn-next-quest:hover:not(:disabled) { transform: scale(1.03); }
+.btn-next-quest:disabled { background: #C5C9D4; box-shadow: none; cursor: not-allowed; }
+
+/* GAMIFIED LEADERBOARD CONTAINER AND RESULTS */
+.game-over-box {
+  background: linear-gradient(135deg, #FFFDE6 0%, #FFF8CD 100%);
+  border: 2px solid var(--yellow-dark);
+  border-radius: var(--r-lg);
+  padding: 3.5rem 2rem;
+  text-align: center;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-lg);
+}
+.leaderboard-table {
+  background: var(--white);
+  border-radius: var(--r);
+  padding: 1rem;
+  margin: 2rem auto;
+  max-width: 460px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-light);
+}
+.leaderboard-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 1rem; border-bottom: 1px solid rgba(85,112,176,0.08);
+}
+.leaderboard-row:last-child { border-bottom: none; }
+.leaderboard-row.player-row { background: var(--yellow-light); border-radius: var(--r-sm); border: 1.5px solid var(--yellow-dark); font-weight: 800; }
+.rank-badge { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem; }
+.rank-1 { background: #FFD700; color: #5B4500; }
+.rank-2 { background: #C0C0C0; color: #4A4A4A; }
+.rank-3 { background: #CD7F32; color: white; }
+
+@media(max-width: 968px) {
+  nav { padding: 0.85rem 2rem; }
+  .hero-container { grid-template-columns: 1fr; text-align: center; gap: 3rem; }
+  .hero-actions { justify-content: center; }
+  .hero-logo { font-size: 3.2rem; }
+  .about-strip { grid-template-columns: 1fr; padding: 2.5rem 2rem; }
+  .why-grid { grid-template-columns: repeat(2, 1fr); }
+  .what-inner { grid-template-columns: 1fr; text-align: center; }
+  .alpha-workspace { grid-template-columns: 1fr; }
+}
+@media(max-width: 600px) {
+  .nav-tabs { display: none; }
+  .why-grid { grid-template-columns: 1fr; }
+  .pulau-info-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Aku<span>Sapa</span><sub>BISINDO</sub></div>
+  <div class="nav-tabs">
+    <button class="nav-tab on" id="nt-1" onclick="gp(1)"><i class="fa-solid fa-house-chimney" style="margin-right: 6px;"></i>Beranda</button>
+    <button class="nav-tab" id="nt-2" onclick="gp(2)"><i class="fa-solid fa-book-open" style="margin-right: 6px;"></i>Belajar</button>
+    <button class="nav-tab" id="nt-3" onclick="gp(3)"><i class="fa-solid fa-camera-retro" style="margin-right: 6px;"></i>AR Kamera</button>
+    <button class="nav-tab" id="nt-4" onclick="gp(4)"><i class="fa-solid fa-gamepad" style="margin-right: 6px;"></i>Arena Kuis</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-avatar"><i class="fa-solid fa-user"></i></div>
+  </div>
+</nav>
+
+<div id="p1" class="page on">
+  <section class="hero">
+    <div class="blob-wrap"><div class="bblob bblob-1"></div><div class="bblob bblob-2"></div><div class="bblob bblob-3"></div></div>
+    <div class="hero-container">
+      <div class="hero-content">
+        <h1 class="fu d1 hero-logo">Aku<span>Sapa</span></h1>
+        <p class="fu d2 hero-tagline">Platform Belajar Bahasa Isyarat Indonesia · BISINDO</p>
+        <p class="fu d3" style="font-size: 1.15rem; color: #4A505E; margin-bottom: 2.5rem; max-width: 520px;">
+          Belajar bahasa isyarat kini jauh lebih interaktif dan menyenangkan melalui konseptual pulau gamifikasi dan pelacakan deteksi kamera secara langsung.
+        </p>
+        <div class="hero-actions fu d4">
+          <button class="btn-hero" onclick="gp(2)"><i class="fa-solid fa-rocket"></i> Mulai Belajar Sekarang!</button>
+          <button class="btn-hero-secondary" onclick="gp(3)">Coba Fitur AR</button>
+        </div>
+      </div>
+      <div class="hero-illustration fu d3">
+        <div class="illustration-card">
+          <span class="illustration-main-icon">🤟</span>
+          <h4 style="font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--blue-dark);">Kelas Alfabet Isyarat</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Sistem PWA interaktif menggunakan MediaPipe AI</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="about-strip fu d4">
+    <div class="about-logo">Aku<span>Sapa</span></div>
+    <div class="about-desc">
+      <strong style="color: var(--blue-dark); display: block; margin-bottom: 0.5rem; font-size: 1.2rem;">Tentang AkuSapa</strong>
+      AkuSapa adalah platform Progressive Web App (PWA) pembelajaran BISINDO adaptif berbasis teknologi pelacakan tangan <em>real-time</em> kecerdasan buatan. Platform ini hadir untuk menghubungkan semua orang dengan komunitas tuli melalui cara yang menyenangkan dan teruji.
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="s-header">
+      <h2 class="s-title fu d1">Mengapa Belajar di <span style="color:var(--pink)">AkuSapa?</span></h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-card fu d2">
+        <div class="why-card-icon-box"><i class="fa-solid fa-hand-peace"></i></div>
+        <div class="why-card-title">Panduan Visual BISINDO</div>
+        <div class="why-card-desc">Pelajari A–Z dalam bahasa isyarat dengan demonstrasi bentuk tangan yang jelas.</div>
+      </div>
+      <div class="why-card fu d3">
+        <div class="why-card-icon-box"><i class="fa-solid fa-video"></i></div>
+        <div class="why-card-title">Teknologi AR Real-time</div>
+        <div class="why-card-desc">Latih gerakan isyarat langsung di depan kamera dan dapatkan koreksi konfirmasi seketika.</div>
+      </div>
+      <div class="why-card fu d4">
+        <div class="why-card-icon-box"><i class="fa-solid fa-gamepad"></i></div>
+        <div class="why-card-title">Gamifikasi Seru</div>
+        <div class="why-card-desc">Sistem level progresif, perolehan poin, dan peta pulau imersif membuat belajar makin candu.</div>
+      </div>
+      <div class="why-card fu d5">
+        <div class="why-card-icon-box"><i class="fa-solid fa-square-poll-horizontal"></i></div>
+        <div class="why-card-title">Evaluasi Kuis</div>
+        <div class="why-card-desc">Kuis interaktif terstruktur dengan kartu bergambar alfabet memperkuat daya ingat.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="f-logo">Aku<span>Sapa</span></div>
+    <p>© 2026 AkuSapa · Platform Bahasa Isyarat Indonesia BISINDO</p>
+  </footer>
+</div>
+
+<div id="p2" class="page">
+  <div class="island-hero">
+    <h2>Pilih Pulau Tujuanmu! 🏝️</h2>
+    <div class="level-row">
+      <div class="lvl-dot active" onclick="setLevel(1)">1</div>
+      <div class="lvl-connector"></div>
+      <div class="lvl-dot locked"><i class="fa-solid fa-lock"></i></div>
+      <div class="lvl-connector"></div>
+      <div class="lvl-dot locked"><i class="fa-solid fa-lock"></i></div>
+    </div>
+  </div>
+
+  <div class="pulau-section">
+    <div class="pulau-title">Pulau 1 · Kelas Alfabet Isyarat</div>
+    <div class="pulau-tabs">
+      <button class="pulau-tab on">Alfabet Isyarat</button>
+      <button class="pulau-tab" onclick="alert('Segera Hadir!')">Kosakata Dasar</button>
+    </div>
+    <div class="pulau-info-grid">
+      <div class="pulau-info-card"><strong><i class="fa-solid fa-book" style="color: var(--blue);"></i> Materi</strong>26 huruf A–Z BISINDO</div>
+      <div class="pulau-info-card"><strong><i class="fa-solid fa-video" style="color: var(--pink);"></i> Engine AI</strong>MediaPipe Hands v0.1</div>
+    </div>
+  </div>
+
+  <div class="ar-mode-bar">
+    <span><i class="fa-solid fa-robot"></i> Mode Tracing AR Kamera Aktif Terintegrasi</span>
+    <button class="btn-ar-mode" onclick="gp(3)">Buka AR Kamera <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+
+  <div class="alpha-workspace">
+    <div class="video-box">
+      <div class="vbox-head">
+        <span class="vbox-head-title"><i class="fa-solid fa-circle-play" style="color: var(--blue);"></i> Panduan Gerakan</span>
+        <div class="vbox-badge" id="vbadge">A</div>
+      </div>
+      <div class="vbox-body">
+        <div class="vbox-hand" id="vhand">✊</div>
+        <div class="vbox-alpha-name" id="vaname">Huruf A</div>
+        <p class="vbox-hint" id="vhint" style="font-size:0.95rem; color:#5A6275; margin-top:10px;">Kepalan tangan rapat lurus ke depan, posisi ibu jari menempel erat di bagian sisi samping jemari.</p>
+      </div>
+      <div class="vbox-foot">
+        <p><i class="fa-solid fa-lightbulb" style="color: var(--yellow-dark);"></i> Tips Mandiri: <span id="vtip">Posisikan lengan tangan dengan rileks menghadap ke depan lensa.</span></p>
+      </div>
+    </div>
+
+    <div class="alpha-panel">
+      <p class="alpha-panel-title">Pilih Huruf Alfabet</p>
+      <div class="a-grid" id="agrid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="p3" class="page">
+  <div class="ar-page">
+    <div class="ar-breadcrumb">Beranda › Belajar › <span>AR Kamera AI Live</span></div>
+    
+    <div class="ar-profile-bar">
+      <div>
+        <div class="pname"><i class="fa-solid fa-circle-user" style="margin-right:6px;"></i> Pelajar Komunitas AkuSapa</div>
+        <div class="plevel" style="font-size:0.85rem; color:var(--text-muted);">MediaPipe Web-AR Tracking Module</div>
+      </div>
+      <div class="pbadge"><i class="fa-solid fa-bolt"></i> Live AI</div>
+    </div>
+
+    <div class="cam-status" id="camStatusCard">
+      <div class="s-dot" id="sdot"></div>
+      <span id="stext">Status Kesiapan: Lensa Kamera Belum Aktif</span>
+    </div>
+
+    <div class="ar-viewport" id="arview">
+      <video id="webcam_video" autoplay playsinline></video>
+      <canvas id="ai_render_canvas"></canvas>
+      
+      <div class="ar-aim-overlay" id="araim"></div>
+
+      <div class="ar-idle-msg" id="aridlemsg">
+        <span class="big-emoji"><i class="fa-solid fa-camera-retro"></i></span>
+        <p style="font-weight:700; color:white;">Jendela Deteksi Lensa Kamera</p>
+        <p style="font-size: 0.8rem; margin-top: 0.5rem; color: #6C7A9C;">Klik tombol di bawah untuk mengizinkan akses deteksi kecerdasan buatan</p>
+      </div>
+    </div>
+
+    <button class="btn-cam off" id="cammain" onclick="toggleCameraEngine()">
+      <i class="fa-solid fa-power-off" style="margin-right: 8px;"></i> Aktifkan Deteksi AI Kamera
+    </button>
+
+    <div class="guide-list">
+      <h4><i class="fa-solid fa-list-check" style="color: var(--blue);"></i> Cara Melatih Gerakan Tangan</h4>
+      <div class="guide-item"><div class="guide-num">1</div><span>Izinkan popup konfirmasi hak akses kamera di peramban browser kamu.</span></div>
+      <div class="guide-item"><div class="guide-num">2</div><span>Arahkan punggung atau telapak tangan masuk ke dalam area jendela tangkapan kamera.</span></div>
+      <div class="guide-item"><div class="guide-num">3</div><span>Garis penanda neon hijau pintar otomatis melacak seluruh 21 sendi tulang telapak tangan kamu secara instan!</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="p4" class="page">
+  <div class="quiz-page" id="qwrap"></div>
+</div>
+
+<script>
+// ===== CORE NAVIGATION ROUTER =====
+let cp = 1;
+function gp(n) {
+  if (n !== 3 && cameraRunning) {
+    stopCameraEngine();
+  }
+
+  for(let i=1; i<=4; i++){
+    const pageEl = document.getElementById('p'+i);
+    if(pageEl) pageEl.classList.toggle('on', i===n);
+    
+    const nt = document.getElementById('nt-'+i);
+    if(nt) nt.classList.toggle('on', i===n);
+  }
+  cp = n;
+  if(n === 4) renderGamifiedQuiz();
+  window.scrollTo(0,0);
+}
+
+// ===== DICTIONARY DATABASE ALFABET BISINDO =====
+const AD = {
+  A:{h:'✊', t:'Kepalan tangan rapat lurus ke depan, posisi ibu jari menempel erat di bagian sisi samping jemari.'},
+  B:{h:'🖐️', t:'Empat jari rapat tegak lurus ke atas, ibu jari dilipat horizontal di depan telapak.'},
+  C:{h:'🤏', t:'Lengkungkan seluruh jemari membentuk tapal kuda setengah lingkaran menyerupai rupa abjad C.'},
+  D:{h:'☝️', t:'Jari telunjuk tegak lurus mengarah ke atas langit, ujung jemari lain mengunci melingkar.'},
+  E:{h:'🤞', t:'Seluruh ujung kuku empat jemari ditekuk menekur ke bawah rapat mendekap erat.'},
+  F:{h:'👌', t:'Pertemuan ujung ibu jari dan telunjuk mengunci lingkaran, tiga jemari sisanya berdiri tegak.'},
+  G:{h:'👈', t:'Jari telunjuk dan ibu jari diregangkan sejajar mengarah horizontal ke arah sisi samping.'},
+  H:{h:'🤙', t:'Jari telunjuk dan jari tengah diluruskan rapat bersamaan horizontal ke arah samping luar.'},
+  I:{h:'🤙', t:'Hanya jari kelingking berdiri tegak lurus ke atas langit, sisa jemari lainnya mengepal rapat.'},
+  J:{h:'🤙', t:'Posisikan jari kelingking tegak seperti bentuk I, lalu gerakkan mengayun melengkung di udara.'},
+  K:{h:'✌️', t:'Jari telunjuk dan tengah diangkat lurus memisah, tempatkan tumpuan ibu jari di sela keduanya.'},
+  L:{h:'🤙', t:'Jari telunjuk tegak ke atas, ibu jari horizontal ke samping membentuk sudut siku-siku.'},
+  M:{h:'✊', t:'Tiga ujung jari ditekuk ke bawah menyelusup di atas punggung ibu jari.'},
+  N:{h:'✊', t:'Dua ujung jari ditekuk ke bawah bertumpu mengunci di atas letak ibu jari.'},
+  O:{h:'👌', t:'Seluruh ujung jemari bertemu melingkar bersama ujung ibu jari membentuk lubang lingkaran.'},
+  P:{h:'🤞', t:'Posisikan struktur jari menyerupai bentuk kode K, namun arahkan menukik tegak lurus ke bawah.'},
+  Q:{h:'👇', t:'Posisikan jari berbentuk lekuk G, lalu putar arah lengan menunjuk ke bawah.'},
+  R:{h:'🤞', t:'Jari telunjuk dan jari tengah diposisikan berdiri tegak lurus berhimpitan saling menyilang.'},
+  S:{h:'✊', t:'Genggam erat jemari membentuk tinju kepalan bulat, letakkan ibu jari melintang di depan.'},
+  T:{h:'🤜', t:'Kepalkan jari-jari tangan Anda, selipkan tumpuan ibu jari di antara celah telunjuk dan tengah.'},
+  U:{h:'✌️', t:'Jari telunjuk dan jari tengah dirapatkan tegak lurus bersama-sama mengarah ke atas.'},
+  V:{h:'✌️', t:'Jari telunjuk dan jari tengah dibuka lebar memisah membentuk simbol huruf V.'},
+  W:{h:'🖖', t:'Tiga jari tengah diregangkan berdiri lurus ke atas membentuk formasi W.'},
+  X:{h:'☝️', t:'Angkat jari telunjuk Anda tegak ke atas, lalu tekuk setengah buku jari bagian atas menyerupai kait.'},
+  Y:{h:'🤙', t:'Rentangkan jari kelingking dan ibu jari sejauh mungkin mengarah keluar.'},
+  Z:{h:'☝️', t:'Gunakan ujung jari telunjuk tegak untuk mengukir torehan garis pola huruf Z zig-zag di udara.'}
+};
+const alphas = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+function buildGrid(){
+  const g = document.getElementById('agrid');
+  if(!g) return;
+  g.innerHTML = '';
+  alphas.forEach(l=>{
+    const b = document.createElement('button');
+    b.className = 'a-btn' + (l === 'A' ? ' on' : '');
+    b.textContent = l; 
+    b.id = 'ab' + l;
+    b.onclick = () => pickAlpha(l);
+    g.appendChild(b);
+  });
+}
+
+function pickAlpha(l){
+  document.querySelectorAll('.a-btn').forEach(b => b.classList.remove('on'));
+  const targetBtn = document.getElementById('ab' + l);
+  if(targetBtn) targetBtn.classList.add('on');
+  
+  const d = AD[l];
+  if(!d) return;
+  
+  document.getElementById('vbadge').textContent = l;
+  document.getElementById('vhand').textContent = d.h;
+  document.getElementById('vaname').textContent = 'Huruf ' + l;
+  document.getElementById('vhint').textContent = d.t;
+}
+buildGrid();
+
+function setLevel(n){ if(n!==1) alert('Kunci modul terlock! Selesaikan materi kuis terlebih dahulu.'); }
+
+// ==========================================================
+// ===== CORE INTEGRATED AI REAL-TIME DETEKSION ENGINE ======
+// ==========================================================
+let cameraRunning = false;
+let mediaPipeHandsInstance = null;
+let activeCameraInstance = null;
+
+const videoElement = document.getElementById('webcam_video');
+const canvasElement = document.getElementById('ai_render_canvas');
+const canvasCtx = canvasElement.getContext('2d');
+const statusCard = document.getElementById('camStatusCard');
+const statusDot = document.getElementById('sdot');
+const statusText = document.getElementById('stext');
+const triggerBtn = document.getElementById('cammain');
+const idleMsg = document.getElementById('aridlemsg');
+const aimOverlay = document.getElementById('araim');
+
+function onResultsHandler(results) {
+  if(idleMsg) idleMsg.style.display = 'none';
+
+  if (canvasElement.width !== videoElement.videoWidth) {
+    canvasElement.width = videoElement.videoWidth;
+    canvasElement.height = videoElement.videoHeight;
+  }
+
+  canvasCtx.save();
+  canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+  canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    statusText.innerText = "Sistem AI: Tangan Terdeteksi! Melacak Sendi Isyarat...";
+    statusCard.style.background = "#EAF7EC";
+    statusCard.style.borderColor = "rgba(104,187,116,0.4)";
+    statusCard.style.color = "#2E6B36";
+
+    for (const landmarks of results.multiHandLandmarks) {
+      drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {color: '#00FF66', lineWidth: 4});
+      drawLandmarks(canvasCtx, landmarks, {color: '#FF5A79', lineWidth: 1, radius: 4});
+    }
+  } else {
+    statusText.innerText = "Sistem AI: Menunggu Tangan... Posisikan Telapak Tangan di Depan Lensa";
+    statusCard.style.background = "#FFFBEA";
+    statusCard.style.borderColor = "rgba(232, 201, 74, 0.3)";
+    statusCard.style.color = "#8A6D1C";
+  }
+  canvasCtx.restore();
+}
+
+function toggleCameraEngine() {
+  if (!cameraRunning) { startCameraEngine(); } else { stopCameraEngine(); }
+}
+
+function startCameraEngine() {
+  statusText.innerText = "Menghubungkan Lensa... Meminta Otoritas Izin Browser";
+  statusDot.classList.add('on');
+  
+  if (!mediaPipeHandsInstance) {
+    mediaPipeHandsInstance = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+    mediaPipeHandsInstance.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.55,
+      minTrackingConfidence: 0.55
+    });
+    mediaPipeHandsInstance.onResults(onResultsHandler);
+  }
+
+  videoElement.style.display = "block";
+  canvasElement.style.display = "block";
+  if(aimOverlay) aimOverlay.style.display = "block";
+
+  activeCameraInstance = new Camera(videoElement, {
+    onFrame: async () => { if (cameraRunning) { await mediaPipeHandsInstance.send({image: videoElement}); } },
+    width: 640, height: 480
+  });
+
+  activeCameraInstance.start()
+    .then(() => {
+      cameraRunning = true;
+      triggerBtn.className = "btn-cam on";
+      triggerBtn.innerHTML = '<i class="fa-solid fa-stop-circle"></i> Matikan Deteksi AI Kamera';
+    })
+    .catch(err => {
+      console.error(err);
+      statusText.innerText = "Gagal Mengakses Kamera: Beri Izin Akses";
+      statusDot.classList.remove('on');
+      stopCameraEngine();
+    });
+}
+
+function stopCameraEngine() {
+  cameraRunning = false;
+  if (activeCameraInstance) {
+    const stream = videoElement.srcObject;
+    if (stream) { stream.getTracks().forEach(track => track.stop()); }
+    activeCameraInstance = null;
+  }
+
+  canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+  videoElement.style.display = "none";
+  canvasElement.style.display = "none";
+  if(aimOverlay) aimOverlay.style.display = "none";
+  if(idleMsg) idleMsg.style.display = "flex";
+
+  statusText.innerText = "Status Kesiapan: Lensa Kamera Belum Aktif";
+  statusDot.classList.remove('on');
+  statusCard.style.background = "#F1F3F7";
+  statusCard.style.borderColor = "#D2D7E2";
+  statusCard.style.color = "#4F5564";
+  
+  triggerBtn.className = "btn-cam off";
+  triggerBtn.innerHTML = '<i class="fa-solid fa-power-off"></i> Aktifkan Deteksi AI Kamera';
+}
+
+// ==========================================================
+// ===== NEW GAMIFIED EXPANDED QUIZ QUEST SYSTEMS ===========
+// ==========================================================
+const QD = [
+  {type:'choice', q:'Gerakan tangan manakah yang mewakili rupa bentuk huruf "A" dalam BISINDO?', hint:'Perhatikan kerapatan jari jemari mengepal serta penempatan tumpuan posisi ibu jari.', opts:['Kepalan tangan rapat menghadap depan, ibu jari menempel erat di samping','Empat jemari lurus tegak ke atas, ibu jari ditekuk di depan telapak','Jemari melengkung melingkar menyerupai tapal kuda lingkaran bola','Jari telunjuk lurus menusuk tegak ke atas langit, sisa jari melingkar mengunci'], ans:0},
+  {type:'choice', q:'Apakah kepanjangan resmi yang tepat dari istilah akronim bahasa BISINDO?', hint:'Istilah ini merujuk pada nama resmi bahasa isyarat alami komunitas tuli tanah air.', opts:['Bahasa Isyarat Dunia Internasional Terpadu','Bahasa Isyarat Indonesia','Bahasa Ibu Sistem Tanda Indonesia Nasional','Bahasa Indonesia Isyarat Non-Verbal Psikomotorik'], ans:1},
+  {type:'choice', q:'Huruf BISINDO apakah yang ditunjukkan dengan meregangkan kelingking dan ibu jari sejauh mungkin keluar?', hint:'Bentuk simbolis ini sering diidentikkan mirip sandi isyarat komunikasi selancar ombak.', opts:['Huruf L Siku','Huruf V Rekah','Huruf Y Surfer','Huruf K Tengah'], ans:2}
+];
+
+// State Baru untuk Kebutuhan Gamifikasi
+let GameState = {
+  curIdx: 0,
+  chosenAns: null,
+  score: 0,
+  xp: 0,
+  hearts: 3,
+  isDone: false,
+  streak: 0
+};
+
+function renderGamifiedQuiz() {
+  const container = document.getElementById('qwrap');
+  if(!container) return;
+
+  if(GameState.isDone || GameState.hearts <= 0) {
+    renderGamifiedResult(container);
+    return;
+  }
+
+  const currentQuest = QD[GameState.curIdx];
+  const progressPct = Math.round((GameState.curIdx / QD.length) * 100);
+
+  // Render Hearts Strings Icon
+  let heartsHTML = '';
+  for(let h=0; h<3; h++) {
+    if(h < GameState.hearts) {
+      heartsHTML += '<i class="fa-solid fa-heart hud-heart"></i>';
+    } else {
+      heartsHTML += '<i class="fa-regular fa-heart hud-heart" style="opacity:0.3"></i>';
+    }
+  }
+
+  let feedbackHTML = '';
+  if(GameState.chosenAns !== null) {
+    const isCorrect = GameState.chosenAns === currentQuest.ans;
+    feedbackHTML = isCorrect 
+      ? `<div class="fb-toast ok"><div>🎉 Combo Streak x${GameState.streak}!</div><p>+100 XP berhasil diamankan!</p></div>`
+      : `<div class="fb-toast err"><div>💔 Nyawa Berkurang!</div><p>Jawaban Tepat: ${currentQuest.opts[currentQuest.ans]}</p></div>`;
+  }
+
+  container.innerHTML = `
+    <div class="gamified-top-hud">
+      <div class="hud-item"><i class="fa-solid fa-trophy style="color:var(--yellow)"></i> <span>Quest ${GameState.curIdx + 1}/${QD.length}</span></div>
+      <div class="hud-item hud-xp"><i class="fa-solid fa-bolt"></i> <span>${GameState.xp} XP</span></div>
+      <div class="hud-item"><span>HP: </span> ${heartsHTML}</div>
+    </div>
+
+    <div class="q-prog-wrap">
+      <div class="q-prog-label"><span>Menembus Pertahanan Pulau</span><span>${progressPct}%</span></div>
+      <div class="q-prog-track"><div class="q-prog-fill" style="width: ${progressPct}%"></div></div>
+    </div>
+
+    <div class="gamified-card" id="quizCardBody">
+      <span class="q-badge-quest"><i class="fa-solid fa-scroll"></i> Pertanyaan Utama</span>
+      <div class="q-text">${currentQuest.q}</div>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.5rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Clue Guru Pulau: ${currentQuest.hint}</p>
+      
+      <div class="opts-grid">
+        ${currentQuest.opts.map((optionText, idx) => {
+          let extraClass = '';
+          if(GameState.chosenAns !== null) {
+            if(idx === currentQuest.ans) extraClass = ' correct';
+            else if(idx === GameState.chosenAns) extraClass = ' wrong';
+            else extraClass = ' neutral';
+          }
+          const alphabetLabels = ['A', 'B', 'C', 'D'];
+          return `
+            <button class="gamified-opt-btn${extraClass}" onclick="submitGamifiedAnswer(${idx})">
+              <span class="opt-index">${alphabetLabels[idx]}</span>
+              <span>${optionText}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    ${feedbackHTML}
+
+    <div class="q-nav">
+      <button class="btn-next-quest" ${GameState.chosenAns === null ? 'disabled' : ''} onclick="advanceQuestRoute()">
+        ${GameState.curIdx < QD.length - 1 ? 'Lanjutkan Quest <i class="fa-solid fa-circle-arrow-right"></i>' : 'Buka Peti Harta Skor'}
+      </button>
+    </div>
+  `;
+}
+
+function submitGamifiedAnswer(selectedIdx) {
+  if(GameState.chosenAns !== null) return; // Kunci input jika sudah memilih
+  
+  GameState.chosenAns = selectedIdx;
+  const currentQuest = QD[GameState.curIdx];
+  const cardBody = document.getElementById('quizCardBody');
+
+  if(selectedIdx === currentQuest.ans) {
+    GameState.score++;
+    GameState.streak++;
+    GameState.xp += 100 * GameState.streak;
+  } else {
+    GameState.hearts--;
+    GameState.streak = 0;
+    if(cardBody) cardBody.classList.add('shake'); // Efek guncangan saat salah
+  }
+  renderGamifiedQuiz();
+}
+
+function advanceQuestRoute() {
+  if(GameState.hearts <= 0) {
+    GameState.isDone = true;
+    renderGamifiedQuiz();
+    return;
+  }
+
+  if(GameState.curIdx < QD.length - 1) {
+    GameState.curIdx++;
+    GameState.chosenAns = null;
+    renderGamifiedQuiz();
+  } else {
+    GameState.isDone = true;
+    renderGamifiedQuiz();
+  }
+}
+
+function renderGamifiedResult(containerNode) {
+  const finalPct = Math.round((GameState.score / QD.length) * 100);
+  const isPerfect = finalPct === 100;
+
+  containerNode.innerHTML = `
+    <div class="game-over-box fu d1">
+      <div style="font-size: 5rem; margin-bottom: 1rem;">${GameState.hearts <= 0 ? '☠️' : '👑'}</div>
+      <h2 style="font-family:'Playfair Display', serif; color:var(--blue-dark); font-size: 2.2rem;">
+        ${GameState.hearts <= 0 ? 'Quest Gagal: Kehabisan Nyawa!' : 'Quest Selesai: Gerbang Pulau Terbuka!'}
+      </h2>
+      <p style="color:var(--text-muted); font-weight:700; margin-top:0.5rem;">Kamu berhasil mengamankan total <span style="color:var(--pink-dark)">${GameState.xp} XP</span></p>
+      
+      <div style="font-size: 4rem; font-weight:900; color:var(--pink); margin: 1.5rem 0;" class="fu d2">${finalPct}% Akurasi</div>
+
+      <div class="leaderboard-table">
+        <h4 style="font-size:0.95rem; text-align:left; padding:0 0.5rem 0.5rem; border-bottom:2px solid #EEE; color:var(--blue-dark)">
+          <i class="fa-solid fa-ranking-star"></i> Peringkat Penjelajah Pekan Ini
+        </h4>
+        
+        <div class="leaderboard-row">
+          <div><span class="rank-badge rank-1">1</span> <span>Budi_IsyaratPro</span></div>
+          <strong>3500 XP</strong>
+        </div>
+        <div class="leaderboard-row ${isPerfect ? 'player-row' : ''}">
+          <div><span class="rank-badge rank-2">2</span> <span>${isPerfect ? 'Kamu (Pahlawan Pulau)' : 'Siti_MegaBite'}</span></div>
+          <strong>${isPerfect ? GameState.xp + ' XP' : '2400 XP'}</strong>
+        </div>
+        <div class="leaderboard-row ${!isPerfect && GameState.hearts > 0 ? 'player-row' : ''}">
+          <div><span class="rank-badge rank-3">3</span> <span>${!isPerfect && GameState.hearts > 0 ? 'Kamu (Penjelajah)' : 'Rian_IsyaratLover'}</span></div>
+          <strong>${!isPerfect && GameState.hearts > 0 ? GameState.xp + ' XP' : '1200 XP'}</strong>
+        </div>
+        ${GameState.hearts <= 0 ? `
+          <div class="leaderboard-row player-row" style="background:#FFF0F2; border-color:var(--red)">
+            <div><span class="rank-badge" style="background:var(--red); color:white;">4</span> <span>Kamu (Gagal Finis)</span></div>
+            <strong style="color:var(--red)">${GameState.xp} XP</strong>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="result-btns">
+        <button class="btn-pk" onclick="restartGamifiedQuest()"><i class="fa-solid fa-rotate-right"></i> Tantang Ulang Pulau</button>
+        <button class="btn-bl" onclick="gp(2)">Kembali ke Peta Belajar</button>
+      </div>
+    </div>
+  `;
+}
+
+function restartGamifiedQuest() {
+  GameState = { curIdx: 0, chosenAns: null, score: 0, xp: 0, hearts: 3, isDone: false, streak: 0 };
+  renderGamifiedQuiz();
+}
+</script>
+</body>
+</html>
